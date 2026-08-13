@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#033a43">
+<title>Diagnóstico de Automatización · Inteligencia Costera</title>
+<style>
+  :root{
+    --mist:#e2ffff; --pale:#93ebe8; --light:#65ded9; --mid:#34d1ca;
+    --brand:#10c7bf; --teal:#087175; --deep:#033a43; --tinta:#001d2b;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Gotham","Gotham Rounded","Montserrat",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:linear-gradient(180deg,#f7feff 0%,#ffffff 320px);
+    color:var(--tinta);
+    -webkit-tap-highlight-color:transparent;
+    overscroll-behavior-y:none;
+    min-height:100vh; min-height:100dvh;
+    line-height:1.5;
+  }
+  input,select,textarea{font-size:16px;font-family:inherit;}
+
+  /* ---------- Header ---------- */
+  header{
+    position:sticky; top:0; z-index:20;
+    background:rgba(255,255,255,.94);
+    backdrop-filter:saturate(180%) blur(10px);
+    border-bottom:1px solid #e6f4f5;
+    padding:calc(10px + var(--safe-top)) 16px 10px;
+  }
+  .logo{display:flex;align-items:center;gap:10px;}
+  .logo svg{width:38px;height:auto;flex:none;}
+  .logo b{display:block;font-size:15px;letter-spacing:.06em;line-height:1.05;color:var(--teal);font-weight:800;}
+  .logo span{display:block;font-size:10px;letter-spacing:.04em;color:#6b8b90;margin-top:3px;font-weight:600;}
+  .bar{height:5px;background:#e9f6f7;border-radius:99px;margin-top:12px;overflow:hidden;}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--teal));border-radius:99px;transition:width .35s ease;}
+  .step-label{font-size:11px;color:#7d999e;margin-top:6px;letter-spacing:.03em;font-weight:600;}
+
+  /* ---------- Layout ---------- */
+  main{padding:20px 16px 130px;max-width:100%;}
+  @media(min-width:768px){ main{max-width:720px;margin:0 auto;padding:32px 32px 140px;} }
+
+  section{display:none;animation:fade .28s ease;}
+  section.active{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .kicker{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--brand);text-transform:uppercase;margin-bottom:8px;}
+  h1{font-size:26px;line-height:1.2;margin:0 0 10px;color:var(--deep);letter-spacing:-.01em;}
+  h2{font-size:21px;line-height:1.25;margin:0 0 8px;color:var(--deep);letter-spacing:-.01em;}
+  .sub{color:#5f7f84;font-size:15px;margin:0 0 22px;}
+  .q{margin-bottom:26px;}
+  .q > label,.q .qt{display:block;font-weight:700;font-size:15px;margin-bottom:10px;color:var(--deep);}
+  .hint{font-size:12.5px;color:#83a0a5;margin:-4px 0 10px;}
+
+  /* ---------- Opciones ---------- */
+  .opts{display:flex;flex-direction:column;gap:8px;}
+  .opt{
+    display:flex;align-items:center;gap:11px;width:100%;text-align:left;
+    min-height:52px;padding:12px 14px;border-radius:var(--radius);
+    border:1.5px solid #dceff1;background:#fff;color:var(--tinta);
+    font-size:15px;font-family:inherit;cursor:pointer;touch-action:manipulation;
+    transition:border-color .15s,background .15s,transform .08s;
+  }
+  .opt:active{transform:scale(.985);}
+  .opt .dot{width:19px;height:19px;border-radius:50%;border:2px solid #cfe6e8;flex:none;position:relative;}
+  .opt.multi .dot{border-radius:6px;}
+  .opt.sel{border-color:var(--brand);background:#f2fdfd;}
+  .opt.sel .dot{border-color:var(--brand);background:var(--brand);}
+  .opt.sel .dot::after{content:"";position:absolute;inset:0;background:#fff;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 6L9 17l-5-5' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/13px no-repeat;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 6L9 17l-5-5' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/13px no-repeat;}
+  .opt .rank{margin-left:auto;font-size:12px;font-weight:800;color:#fff;background:var(--teal);
+    width:24px;height:24px;border-radius:50%;display:none;align-items:center;justify-content:center;flex:none;}
+  .opt.sel .rank{display:flex;}
+
+  /* ---------- Campos ---------- */
+  input[type=text],input[type=email],input[type=tel],textarea{
+    width:100%;padding:13px 14px;border:1.5px solid #dceff1;border-radius:var(--radius);
+    background:#fff;color:var(--tinta);outline:none;
+  }
+  input:focus,textarea:focus{border-color:var(--brand);}
+  textarea{min-height:88px;resize:vertical;}
+  input[type=range]{width:100%;accent-color:var(--brand);height:36px;}
+  .rangeval{font-weight:800;color:var(--teal);font-size:15px;}
+
+  /* ---------- Nav ---------- */
+  .nav{
+    position:fixed;left:0;right:0;bottom:0;z-index:30;
+    display:flex;gap:10px;padding:12px 16px calc(12px + var(--safe-bottom));
+    background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid #e6f4f5;
+  }
+  @media(min-width:768px){.nav{justify-content:center;}}
+  button.btn{
+    min-height:50px;min-width:44px;flex:1;border:none;border-radius:var(--radius);
+    font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;touch-action:manipulation;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;
+  }
+  @media(min-width:768px){button.btn{flex:0 1 240px;}}
+  .btn-primary{background:var(--teal);color:#fff;}
+  .btn-primary:active{background:var(--deep);}
+  .btn-ghost{background:#fff;color:var(--teal);border:1.5px solid #cfe9eb;flex:0 0 96px;}
+  .btn-primary[disabled]{background:#b9d6d8;}
+
+  /* ---------- Resultado ---------- */
+  .score{
+    background:linear-gradient(140deg,var(--deep),var(--teal));color:#fff;border-radius:20px;
+    padding:24px 20px;text-align:center;margin-bottom:22px;
+  }
+  .score .num{font-size:56px;font-weight:800;line-height:1;letter-spacing:-.03em;}
+  .score .num small{font-size:20px;opacity:.65;font-weight:700;}
+  .score .lvl{font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--pale);margin-top:10px;}
+  .score p{margin:12px 0 0;font-size:14.5px;color:#d8fbfb;}
+
+  .axes{display:flex;flex-direction:column;gap:14px;margin:0 0 26px;}
+  .axis .top{display:flex;justify-content:space-between;font-size:13.5px;font-weight:700;color:var(--deep);margin-bottom:6px;}
+  .axis .top em{font-style:normal;font-weight:800;}
+  .track{height:9px;background:#eaf7f8;border-radius:99px;overflow:hidden;}
+  .track i{display:block;height:100%;border-radius:99px;transition:width .6s ease;}
+
+  .card{border:1.5px solid #dceff1;border-radius:18px;padding:18px;margin-bottom:12px;background:#fff;}
+  .card .tag{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--brand);}
+  .card h3{margin:7px 0 6px;font-size:17px;color:var(--deep);letter-spacing:-.01em;}
+  .card p{margin:0;font-size:14.5px;color:#4d6e73;}
+  .card .why{margin-top:10px;padding-top:10px;border-top:1px dashed #dceff1;font-size:13px;color:#7d999e;}
+  .hours{background:var(--mist);border:1.5px solid var(--pale);border-radius:18px;padding:18px;margin:22px 0;}
+  .hours b{display:block;font-size:26px;color:var(--teal);letter-spacing:-.02em;}
+  .hours span{font-size:13px;color:#5f7f84;}
+  .disc{font-size:11.5px;color:#8fa9ad;margin-top:10px;line-height:1.45;}
+  .rsum{white-space:pre-wrap;font-size:12.5px;color:#5f7f84;background:#f8fdfe;border:1px solid #e2f2f4;border-radius:14px;padding:14px;max-height:230px;overflow:auto;-webkit-overflow-scrolling:touch;}
+  .actions{display:flex;flex-direction:column;gap:10px;margin-top:20px;}
+  .actions .btn{flex:none;width:100%;}
+  .btn-wa{background:var(--brand);color:#03282c;}
+  .btn-out{background:#fff;color:var(--teal);border:1.5px solid #cfe9eb;}
+  .foot{text-align:center;font-size:12px;color:#9ab6ba;margin-top:26px;}
+  .err{color:#c0392b;font-size:13px;margin-top:8px;display:none;font-weight:600;}
+  .err.on{display:block;}
+  @media print{ header,.nav,.actions{display:none!important;} main{padding:0;} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 100 74" aria-hidden="true">
+      <g fill="none" stroke="#087175" stroke-width="11" stroke-linecap="round">
+        <path d="M4 16c11-13 19 6 30 6s19-19 30-6 21 6 32 0"/>
+        <path d="M4 40c11-13 19 6 30 6s19-19 30-6 21 6 32 0"/>
+        <path d="M4 64c11-13 19 6 30 6s19-19 30-6 21 6 32 0"/>
+      </g>
+    </svg>
+    <div>
+      <b>INTELIGENCIA COSTERA</b>
+      <span>Diagnóstico de automatización</span>
+    </div>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="step-label" id="stepLabel">Inicio</div>
+</header>
+
+<main>
+
+<!-- 0 · BIENVENIDA -->
+<section id="s0" class="active" data-label="Inicio">
+  <div class="kicker">3 minutos</div>
+  <h1>Veamos cómo trabaja su negocio hoy</h1>
+  <p class="sub">Le hacemos algunas preguntas cortas sobre su operación diaria. Al terminar va a ver un diagnóstico con su nivel de automatización actual y las tres oportunidades concretas más importantes para su caso.</p>
+  <div class="card"><p><b>No hace falta preparar nada.</b> Con respuestas aproximadas alcanza: la idea es entender cómo trabajan, no auditarlos.</p></div>
+  <div class="card"><p><b>Sus datos quedan en este dispositivo.</b> Al final usted decide si nos envía el resumen por WhatsApp, por mail, o si sólo lo guarda.</p></div>
+</section>
+
+<!-- 1 · NEGOCIO -->
+<section id="s1" data-label="Su negocio">
+  <div class="kicker">Bloque 1 de 7</div>
+  <h2>Su negocio</h2>
+  <p class="sub">Para ubicar las recomendaciones en su rubro.</p>
+  <div class="q">
+    <label for="f_nombre">Nombre del negocio</label>
+    <input type="text" id="f_nombre" placeholder="Ej: Bar La Rambla" autocomplete="organization">
+  </div>
+  <div class="q">
+    <span class="qt">¿A qué se dedican?</span>
+    <div class="opts" data-single="rubro">
+      <button type="button" class="opt" data-v="Bar o restaurante"><span class="dot"></span>Bar o restaurante</button>
+      <button type="button" class="opt" data-v="Hotel o alojamiento"><span class="dot"></span>Hotel o alojamiento</button>
+      <button type="button" class="opt" data-v="Comercio o local"><span class="dot"></span>Comercio o local</button>
+      <button type="button" class="opt" data-v="Tienda online / e-commerce"><span class="dot"></span>Tienda online / e-commerce</button>
+      <button type="button" class="opt" data-v="Servicios profesionales"><span class="dot"></span>Servicios profesionales</button>
+      <button type="button" class="opt" data-v="Clínica o consultorio"><span class="dot"></span>Clínica o consultorio</button>
+      <button type="button" class="opt" data-v="Inmobiliaria"><span class="dot"></span>Inmobiliaria</button>
+      <button type="button" class="opt" data-v="Otro"><span class="dot"></span>Otro</button>
+    </div>
+    <div class="err" data-err="rubro">Elija una opción para continuar.</div>
+  </div>
+</section>
+
+<!-- 2 · RESERVAS -->
+<section id="s2" data-label="Reservas y turnos">
+  <div class="kicker">Bloque 2 de 7</div>
+  <h2>Reservas, turnos o pedidos</h2>
+  <p class="sub">Suele ser donde más tiempo se va sin que se note.</p>
+  <div class="q">
+    <span class="qt">¿Reciben reservas, turnos o pedidos anticipados?</span>
+    <div class="opts" data-single="tieneReservas">
+      <button type="button" class="opt" data-v="Sí"><span class="dot"></span>Sí</button>
+      <button type="button" class="opt" data-v="No"><span class="dot"></span>No, no aplica a nuestro negocio</button>
+    </div>
+    <div class="err" data-err="tieneReservas">Elija una opción para continuar.</div>
+  </div>
+</section>
+
+<section id="s2b" data-label="Reservas y turnos">
+  <div class="kicker">Bloque 2 de 7</div>
+  <h2>¿Cómo las gestionan hoy?</h2>
+  <div class="q">
+    <div class="opts" data-single="gestionReservas">
+      <button type="button" class="opt" data-v="Una persona las maneja manualmente"><span class="dot"></span>Una persona las maneja manualmente</button>
+      <button type="button" class="opt" data-v="Tenemos un chatbot pero seguimos interviniendo manualmente"><span class="dot"></span>Tenemos un chatbot, pero seguimos interviniendo manualmente</button>
+      <button type="button" class="opt" data-v="Usamos un sistema o software de reservas"><span class="dot"></span>Usamos un sistema o software de reservas</button>
+      <button type="button" class="opt" data-v="Agenda de papel o planilla"><span class="dot"></span>Agenda de papel o planilla</button>
+      <button type="button" class="opt" data-v="Otra forma"><span class="dot"></span>Otra forma</button>
+    </div>
+    <div class="err" data-err="gestionReservas">Elija una opción para continuar.</div>
+  </div>
+  <div class="q">
+    <span class="qt">¿Cuántas reservas manejan por semana, aproximadamente?</span>
+    <div class="opts" data-single="volReservas">
+      <button type="button" class="opt" data-v="Menos de 20"><span class="dot"></span>Menos de 20</button>
+      <button type="button" class="opt" data-v="Entre 20 y 50"><span class="dot"></span>Entre 20 y 50</button>
+      <button type="button" class="opt" data-v="Entre 50 y 150"><span class="dot"></span>Entre 50 y 150</button>
+      <button type="button" class="opt" data-v="Más de 150"><span class="dot"></span>Más de 150</button>
+    </div>
+  </div>
+  <div class="q">
+    <span class="qt">¿Qué partes hacen a mano?</span>
+    <p class="hint">Puede marcar varias.</p>
+    <div class="opts" data-multi="manualReservas">
+      <button type="button" class="opt multi" data-v="Confirmar la reserva"><span class="dot"></span>Confirmar la reserva</button>
+      <button type="button" class="opt multi" data-v="Modificar o cancelar"><span class="dot"></span>Modificar o cancelar</button>
+      <button type="button" class="opt multi" data-v="Recordarle al cliente"><span class="dot"></span>Recordarle al cliente</button>
+      <button type="button" class="opt multi" data-v="Gestionar la lista de espera"><span class="dot"></span>Gestionar la lista de espera</button>
+      <button type="button" class="opt multi" data-v="Registrar los datos del cliente"><span class="dot"></span>Registrar los datos del cliente</button>
+    </div>
+  </div>
+  <div class="q">
+    <span class="qt">¿Cada cuánto tienen reservas que no se presentan?</span>
+    <div class="opts" data-single="ausencias">
+      <button type="button" class="opt" data-v="Casi nunca"><span class="dot"></span>Casi nunca</button>
+      <button type="button" class="opt" data-v="A veces"><span class="dot"></span>A veces</button>
+      <button type="button" class="opt" data-v="Seguido"><span class="dot"></span>Seguido</button>
+      <button type="button" class="opt" data-v="Es un problema serio"><span class="dot"></span>Es un problema serio</button>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · ATENCIÓN -->
+<section id="s3" data-label="Atención al cliente">
+  <div class="kicker">Bloque 3 de 7</div>
+  <h2>Atención al cliente</h2>
+  <div class="q">
+    <span class="qt">¿Cómo atienden las consultas?</span>
+    <div class="opts" data-single="atencion">
+      <button type="button" class="opt" data-v="Con un chatbot personalizado"><span class="dot"></span>Con un chatbot personalizado</button>
+      <button type="button" class="opt" data-v="Con respuestas automáticas básicas"><span class="dot"></span>Con respuestas automáticas básicas (las de WhatsApp Business)</button>
+      <button type="button" class="opt" data-v="Manualmente, una sola persona"><span class="dot"></span>Manualmente, una sola persona</button>
+      <button type="button" class="opt" data-v="Manualmente, varias personas según el momento"><span class="dot"></span>Manualmente, varias personas según el momento</button>
+      <button type="button" class="opt" data-v="Mixto: algo automático y algo manual"><span class="dot"></span>Mixto: algo automático y algo manual</button>
+    </div>
+    <div class="err" data-err="atencion">Elija una opción para continuar.</div>
+  </div>
+  <div class="q">
+    <span class="qt">¿En qué horario responden?</span>
+    <div class="opts" data-single="horario">
+      <button type="button" class="opt" data-v="Sólo en horario comercial"><span class="dot"></span>Sólo en horario comercial</button>
+      <button type="button" class="opt" data-v="Horario extendido"><span class="dot"></span>Horario extendido</button>
+      <button type="button" class="opt" data-v="Las 24 horas"><span class="dot"></span>Las 24 horas</button>
+    </div>
+  </div>
+  <div class="q">
+    <span class="qt">¿Cuántas consultas reciben por día?</span>
+    <div class="opts" data-single="volConsultas">
+      <button type="button" class="opt" data-v="Menos de 10"><span class="dot"></span>Menos de 10</button>
+      <button type="button" class="opt" data-v="Entre 10 y 30"><span class="dot"></span>Entre 10 y 30</button>
+      <button type="button" class="opt" data-v="Entre 30 y 100"><span class="dot"></span>Entre 30 y 100</button>
+      <button type="button" class="opt" data-v="Más de 100"><span class="dot"></span>Más de 100</button>
+    </div>
+  </div>
+  <div class="q">
+    <span class="qt">¿Qué parte de esas consultas son siempre las mismas preguntas?</span>
+    <input type="range" id="f_repetidas" min="0" max="100" step="5" value="50">
+    <div class="rangeval"><span id="repVal">50</span>%</div>
+  </div>
+  <div class="q">
+    <span class="qt">¿Cuáles son las preguntas más frecuentes?</span>
+    <p class="hint">Puede marcar varias.</p>
+    <div class="opts" data-multi="frecuentes">
+      <button type="button" class="opt multi" data-v="Horarios"><span class="dot"></span>Horarios</button>
+      <button type="button" class="opt multi" data-v="Precios"><span class="dot"></span>Precios</button>
+      <button type="button" class="opt multi" data-v="Stock o disponibilidad"><span class="dot"></span>Stock o disponibilidad</button>
+      <button type="button" class="opt multi" data-v="Ubicación"><span class="dot"></span>Ubicación / cómo llegar</button>
+      <button type="button" class="opt multi" data-v="Menú o catálogo"><span class="dot"></span>Menú o catálogo</button>
+      <button type="button" class="opt multi" data-v="Estado del pedido"><span class="dot"></span>Estado del pedido</button>
+      <button type="button" class="opt multi" data-v="Reclamos"><span class="dot"></span>Reclamos</button>
+    </div>
+  </div>
+  <div class="q">
+    <span class="qt">¿En cuánto tiempo suelen responder?</span>
+    <div class="opts" data-single="tiempoResp">
+      <button type="button" class="opt" data-v="En menos de 5 minutos"><span class="dot"></span>En menos de 5 minutos</button>
+      <button type="button" class="opt" data-v="En menos de 1 hora"><span class="dot"></span>En menos de 1 hora</button>
+      <button type="button" class="opt" data-v="El mismo día"><span class="dot"></span>El mismo día</button>
+      <button type="button" class="opt" data-v="Más de 24 horas"><span class="dot"></span>Más de 24 horas</button>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · CANALES -->
+<section id="s4" data-label="Canales y herramientas">
+  <div class="kicker">Bloque 4 de 7</div>
+  <h2>Canales y herramientas</h2>
+  <div class="q">
+    <span class="qt">¿Por dónde los contactan los clientes?</span>
+    <p class="hint">Puede marcar varias.</p>
+    <div class="opts" data-multi="canales">
+      <button type="button" class="opt multi" data-v="WhatsApp"><span class="dot"></span>WhatsApp</button>
+      <button type="button" class="opt multi" data-v="Instagram"><span class="dot"></span>Instagram</button>
+      <button type="button" class="opt multi" data-v="Facebook / Messenger"><span class="dot"></span>Facebook / Messenger</button>
+      <button type="button" class="opt multi" data-v="Telegram"><span class="dot"></span>Telegram</button>
+      <button type="button" class="opt multi" data-v="TikTok"><span class="dot"></span>TikTok</button>
+      <button type="button" class="opt multi" data-v="Email"><span class="dot"></span>Email</button>
+      <button type="button" class="opt multi" data-v="Teléfono"><span class="dot"></span>Teléfono</button>
+      <button type="button" class="opt multi" data-v="Chat de la web"><span class="dot"></span>Chat de la web</button>
+      <button type="button" class="opt multi" data-v="Presencial"><span class="dot"></span>Presencial</button>
+    </div>
+    <div class="err" data-err="canales">Marque al menos un canal.</div>
+  </div>
+  <div class="q" id="qPrincipal">
+    <span class="qt">¿Cuál concentra la mayor parte del volumen?</span>
+    <div class="opts" data-single="canalPrincipal" id="optsPrincipal"></div>
+  </div>
+  <div class="q">
+    <span class="qt">¿Qué herramientas usan para gestionar el negocio?</span>
+    <p class="hint">Puede marcar varias.</p>
+    <div class="opts" data-multi="herramientas">
+      <button type="button" class="opt multi" data-v="Google Sheets o Excel"><span class="dot"></span>Google Sheets o Excel</button>
+      <button type="button" class="opt multi" data-v="CRM"><span class="dot"></span>CRM</button>
+      <button type="button" class="opt multi" data-v="ERP o sistema de gestión"><span class="dot"></span>ERP o sistema de gestión</button>
+      <button type="button" class="opt multi" data-v="Sistema de reservas"><span class="dot"></span>Sistema de reservas</button>
+      <button type="button" class="opt multi" data-v="Sistema de punto de venta"><span class="dot"></span>Sistema de punto de venta</button>
+      <button type="button" class="opt multi" data-v="Tienda online"><span class="dot"></span>Tienda online</button>
+      <button type="button" class="opt multi" data-v="Papel o cuaderno"><span class="dot"></span>Papel o cuaderno</button>
+      <button type="button" class="opt multi" data-v="Ninguna en particular"><span class="dot"></span>Ninguna en particular</button>
+    </div>
+  </div>
+  <div class="q">
+    <span class="qt">¿Esas herramientas están conectadas entre sí?</span>
+    <div class="opts" data-single="conectadas">
+      <button type="button" class="opt" data-v="Sí, la información fluye sola"><span class="dot"></span>Sí, la información fluye sola</button>
+      <button type="button" class="opt" data-v="Parcialmente"><span class="dot"></span>Parcialmente</button>
+      <button type="button" class="opt" data-v="No, cargamos todo por separado"><span class="dot"></span>No, cargamos todo por separado</button>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · PROCESOS MANUALES -->
+<section id="s5" data-label="Procesos manuales">
+  <div class="kicker">Bloque 5 de 7</div>
+  <h2>Procesos manuales</h2>
+  <p class="sub">Marque todo lo que hoy hacen a mano, aunque parezca menor.</p>
+  <div class="q">
+    <div class="opts" data-multi="procesos">
+      <button type="button" class="opt multi" data-v="Carga de datos, facturas o pedidos"><span class="dot"></span>Carga de datos, facturas o pedidos</button>
+      <button type="button" class="opt multi" data-v="Seguimiento de clientes que consultaron y no compraron"><span class="dot"></span>Seguimiento de clientes que consultaron y no compraron</button>
+      <button type="button" class="opt multi" data-v="Confirmación de reservas"><span class="dot"></span>Confirmación de reservas</button>
+      <button type="button" class="opt multi" data-v="Responder las mismas consultas"><span class="dot"></span>Responder una y otra vez las mismas consultas</button>
+      <button type="button" class="opt multi" data-v="Armado de reportes o informes"><span class="dot"></span>Armado de reportes o informes</button>
+      <button type="button" class="opt multi" data-v="Alta y onboarding de clientes"><span class="dot"></span>Alta y onboarding de clientes nuevos</button>
+    </div>
+  </div>
+  <div class="q">
+    <label for="f_otro">¿Algún otro proceso manual que les consuma tiempo?</label>
+    <input type="text" id="f_otro" placeholder="Opcional">
+  </div>
+  <div class="q">
+    <span class="qt">¿Cuántas horas por semana estiman que consume todo eso?</span>
+    <div class="opts" data-single="horas">
+      <button type="button" class="opt" data-v="Menos de 5 horas"><span class="dot"></span>Menos de 5 horas</button>
+      <button type="button" class="opt" data-v="Entre 5 y 10 horas"><span class="dot"></span>Entre 5 y 10 horas</button>
+      <button type="button" class="opt" data-v="Entre 10 y 20 horas"><span class="dot"></span>Entre 10 y 20 horas</button>
+      <button type="button" class="opt" data-v="Más de 20 horas"><span class="dot"></span>Más de 20 horas</button>
+      <button type="button" class="opt" data-v="No lo tenemos medido"><span class="dot"></span>No lo tenemos medido</button>
+    </div>
+  </div>
+  <div class="q">
+    <label for="f_frustra">¿Cuál es la tarea que más los frustra del día a día?</label>
+    <textarea id="f_frustra" placeholder="Escríbalo con sus palabras"></textarea>
+  </div>
+</section>
+
+<!-- 6 · VENTAS -->
+<section id="s6" data-label="Ventas y seguimiento">
+  <div class="kicker">Bloque 6 de 7</div>
+  <h2>Ventas y seguimiento</h2>
+  <div class="q">
+    <span class="qt">¿Le hacen seguimiento a quien consulta y no compra?</span>
+    <div class="opts" data-single="seguimiento">
+      <button type="button" class="opt" data-v="Sí, de forma sistemática"><span class="dot"></span>Sí, de forma sistemática</button>
+      <button type="button" class="opt" data-v="A veces, cuando nos acordamos"><span class="dot"></span>A veces, cuando nos acordamos</button>
+      <button type="button" class="opt" data-v="No"><span class="dot"></span>No</button>
+    </div>
+    <div class="err" data-err="seguimiento">Elija una opción para continuar.</div>
+  </div>
+  <div class="q">
+    <span class="qt">¿Saben cuántas consultas terminan en venta?</span>
+    <div class="opts" data-single="conversion">
+      <button type="button" class="opt" data-v="Sí, lo medimos"><span class="dot"></span>Sí, lo medimos</button>
+      <button type="button" class="opt" data-v="Tenemos una idea aproximada"><span class="dot"></span>Tenemos una idea aproximada</button>
+      <button type="button" class="opt" data-v="No"><span class="dot"></span>No</button>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · PRIORIDAD -->
+<section id="s7" data-label="Prioridades">
+  <div class="kicker">Bloque 7 de 7</div>
+  <h2>Qué es lo urgente</h2>
+  <div class="q">
+    <span class="qt">Ordene según lo que más les importa hoy</span>
+    <p class="hint">Toque en orden: el primero que toque es su prioridad número 1.</p>
+    <div class="opts" data-rank="prioridades">
+      <button type="button" class="opt multi" data-v="Vender más"><span class="dot"></span>Vender más<span class="rank"></span></button>
+      <button type="button" class="opt multi" data-v="Atender mejor y más rápido"><span class="dot"></span>Atender mejor y más rápido<span class="rank"></span></button>
+      <button type="button" class="opt multi" data-v="Ahorrar tiempo del equipo"><span class="dot"></span>Ahorrar tiempo del equipo<span class="rank"></span></button>
+      <button type="button" class="opt multi" data-v="Ordenar la información"><span class="dot"></span>Ordenar la información</button>
+      <button type="button" class="opt multi" data-v="Reducir costos"><span class="dot"></span>Reducir costos<span class="rank"></span></button>
+    </div>
+    <div class="err" data-err="prioridades">Elija al menos una prioridad.</div>
+  </div>
+  <div class="q">
+    <span class="qt">Si mañana se les duplican las consultas, ¿qué pasa?</span>
+    <div class="opts" data-single="escala">
+      <button type="button" class="opt" data-v="Lo absorbemos sin problema"><span class="dot"></span>Lo absorbemos sin problema</button>
+      <button type="button" class="opt" data-v="Se complica, pero salimos"><span class="dot"></span>Se complica, pero salimos</button>
+      <button type="button" class="opt" data-v="No damos abasto"><span class="dot"></span>No damos abasto</button>
+      <button type="button" class="opt" data-v="Perderíamos clientes"><span class="dot"></span>Perderíamos clientes</button>
+    </div>
+  </div>
+  <div class="q">
+    <span class="qt">¿Cuándo les gustaría implementar mejoras?</span>
+    <div class="opts" data-single="plazo">
+      <button type="button" class="opt" data-v="Lo antes posible"><span class="dot"></span>Lo antes posible</button>
+      <button type="button" class="opt" data-v="En 1 a 3 meses"><span class="dot"></span>En 1 a 3 meses</button>
+      <button type="button" class="opt" data-v="Estamos explorando"><span class="dot"></span>Estamos explorando</button>
+    </div>
+  </div>
+</section>
+
+<!-- 8 · CONTACTO -->
+<section id="s8" data-label="Contacto">
+  <div class="kicker">Último paso</div>
+  <h2>¿A quién le respondemos?</h2>
+  <p class="sub">Con esto podemos prepararle una propuesta puntual antes de hablar.</p>
+  <div class="q"><label for="f_pers">Nombre y apellido</label><input type="text" id="f_pers" autocomplete="name"></div>
+  <div class="q"><label for="f_mail">Email</label><input type="email" id="f_mail" autocomplete="email" inputmode="email"></div>
+  <div class="q"><label for="f_tel">WhatsApp</label><input type="tel" id="f_tel" autocomplete="tel" inputmode="tel" placeholder="Ej: 223 555 0000"></div>
+  <div class="q">
+    <span class="qt">¿En qué horario prefieren que los contactemos?</span>
+    <div class="opts" data-single="mejorHorario">
+      <button type="button" class="opt" data-v="Mañana"><span class="dot"></span>Mañana</button>
+      <button type="button" class="opt" data-v="Tarde"><span class="dot"></span>Tarde</button>
+      <button type="button" class="opt" data-v="Noche"><span class="dot"></span>Noche</button>
+      <button type="button" class="opt" data-v="Cualquiera"><span class="dot"></span>Cualquiera</button>
+    </div>
+  </div>
+</section>
+
+<!-- RESULTADO -->
+<section id="sr" data-label="Su diagnóstico">
+  <div class="kicker">Su diagnóstico</div>
+  <h2 id="rTitulo">Resultado</h2>
+  <div class="score">
+    <div class="num"><span id="rNum">0</span><small>/100</small></div>
+    <div class="lvl" id="rNivel">—</div>
+    <p id="rTexto"></p>
+  </div>
+
+  <h3 style="font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#7d999e;margin:0 0 14px;">Nivel por área</h3>
+  <div class="axes" id="rEjes"></div>
+
+  <div class="hours">
+    <span>Tiempo que podríamos devolverle al equipo</span>
+    <b id="rHoras">—</b>
+    <span>por semana, según lo que nos contó</span>
+    <div class="disc">Estimación preliminar. El número final depende de un relevamiento de la operación real: puede ser mayor o menor.</div>
+  </div>
+
+  <h3 style="font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#7d999e;margin:0 0 14px;">Por dónde empezaríamos</h3>
+  <div id="rModulos"></div>
+
+  <h3 style="font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#7d999e;margin:26px 0 14px;">Resumen de sus respuestas</h3>
+  <div class="rsum" id="rResumen"></div>
+
+  <div class="actions">
+    <button type="button" class="btn btn-wa" id="bWa">Enviar por WhatsApp</button>
+    <button type="button" class="btn btn-out" id="bMail">Enviar por email</button>
+    <button type="button" class="btn btn-out" id="bCopy">Copiar resumen</button>
+    <button type="button" class="btn btn-out" id="bPrint">Guardar como PDF</button>
+  </div>
+  <div class="foot">Inteligencia Costera · contacto@inteligenciacostera.com · inteligenciacostera.com</div>
+</section>
+
+</main>
+
+<div class="nav">
+  <button type="button" class="btn btn-ghost" id="bBack">Atrás</button>
+  <button type="button" class="btn btn-primary" id="bNext">Comenzar</button>
+</div>
+
+<script>
+/* ============================================================
+   CONFIGURACIÓN — editar sólo estas dos líneas
+   ============================================================ */
+const WHATSAPP = "5492235550000";              // número de Inteligencia Costera, formato internacional sin +
+const EMAIL    = "contacto@inteligenciacostera.com";
+
+/* ============================================================ */
+const S = { multi:{}, rank:{} };
+const steps = ["s0","s1","s2","s2b","s3","s4","s5","s6","s7","s8","sr"];
+let i = 0;
+
+const $  = q => document.querySelector(q);
+const $$ = q => Array.from(document.querySelectorAll(q));
+
+/* ---- Selección simple ---- */
+$$("[data-single]").forEach(g=>{
+  const name = g.dataset.single;
+  g.addEventListener("click", e=>{
+    const b = e.target.closest(".opt"); if(!b) return;
+    g.querySelectorAll(".opt").forEach(o=>o.classList.remove("sel"));
+    b.classList.add("sel"); S[name] = b.dataset.v;
+    const err = document.querySelector('[data-err="'+name+'"]'); if(err) err.classList.remove("on");
+  });
+});
+
+/* ---- Selección múltiple ---- */
+$$("[data-multi]").forEach(g=>{
+  const name = g.dataset.multi; S.multi[name] = [];
+  g.addEventListener("click", e=>{
+    const b = e.target.closest(".opt"); if(!b) return;
+    const v = b.dataset.v, arr = S.multi[name];
+    const k = arr.indexOf(v);
+    if(k>-1){ arr.splice(k,1); b.classList.remove("sel"); }
+    else { arr.push(v); b.classList.add("sel"); }
+    const err = document.querySelector('[data-err="'+name+'"]'); if(err) err.classList.remove("on");
+    if(name==="canales") pintarPrincipal();
+  });
+});
+
+/* ---- Ranking por orden de toque ---- */
+$$("[data-rank]").forEach(g=>{
+  const name = g.dataset.rank; S.rank[name] = [];
+  g.addEventListener("click", e=>{
+    const b = e.target.closest(".opt"); if(!b) return;
+    const v = b.dataset.v, arr = S.rank[name];
+    const k = arr.indexOf(v);
+    if(k>-1) arr.splice(k,1); else arr.push(v);
+    g.querySelectorAll(".opt").forEach(o=>{
+      const p = arr.indexOf(o.dataset.v);
+      o.classList.toggle("sel", p>-1);
+      let badge = o.querySelector(".rank");
+      if(!badge){ badge = document.createElement("span"); badge.className="rank"; o.appendChild(badge); }
+      badge.textContent = p>-1 ? (p+1) : "";
+    });
+    const err = document.querySelector('[data-err="'+name+'"]'); if(err) err.classList.remove("on");
+  });
+});
+
+/* ---- Canal principal dinámico ---- */
+function pintarPrincipal(){
+  const cont = $("#optsPrincipal"), canales = S.multi.canales;
+  cont.innerHTML = "";
+  canales.forEach(c=>{
+    const b = document.createElement("button");
+    b.type="button"; b.className="opt"; b.dataset.v=c;
+    b.innerHTML = '<span class="dot"></span>'+c;
+    if(S.canalPrincipal===c) b.classList.add("sel");
+    cont.appendChild(b);
+  });
+  $("#qPrincipal").style.display = canales.length>1 ? "block" : "none";
+  if(canales.length===1) S.canalPrincipal = canales[0];
+  if(!canales.includes(S.canalPrincipal) && canales.length!==1) S.canalPrincipal = undefined;
+}
+
+/* ---- Slider ---- */
+$("#f_repetidas").addEventListener("input", e=>{ $("#repVal").textContent = e.target.value; });
+
+/* ---- Navegación ---- */
+const requeridos = { s1:["rubro"], s2:["tieneReservas"], s2b:["gestionReservas"], s3:["atencion"], s6:["seguimiento"] };
+
+function valida(id){
+  let ok = true;
+  (requeridos[id]||[]).forEach(n=>{
+    if(!S[n]){ ok=false; const e=document.querySelector('[data-err="'+n+'"]'); if(e) e.classList.add("on"); }
+  });
+  if(id==="s4" && S.multi.canales.length===0){ ok=false; $('[data-err="canales"]').classList.add("on"); }
+  if(id==="s7" && S.rank.prioridades.length===0){ ok=false; $('[data-err="prioridades"]').classList.add("on"); }
+  return ok;
+}
+
+function saltar(id, dir){
+  if(id==="s2b" && S.tieneReservas==="No") return true;
+  return false;
+}
+
+function ir(dir){
+  const actual = steps[i];
+  if(dir>0 && !valida(actual)) return;
+  let n = i + dir;
+  while(n>0 && n<steps.length && saltar(steps[n], dir)) n += dir;
+  i = Math.max(0, Math.min(steps.length-1, n));
+  render();
+}
+
+function render(){
+  steps.forEach((id,k)=>$("#"+id).classList.toggle("active", k===i));
+  const sec = $("#"+steps[i]);
+  $("#stepLabel").textContent = sec.dataset.label;
+  $("#bar").style.width = Math.round(i/(steps.length-1)*100)+"%";
+  $("#bBack").style.visibility = i===0 ? "hidden" : "visible";
+  const last = steps[i]==="sr";
+  $("#bNext").textContent = i===0 ? "Comenzar" : (steps[i]==="s8" ? "Ver mi diagnóstico" : "Siguiente");
+  $("#bNext").style.display = last ? "none" : "inline-flex";
+  $("#bBack").style.flex = last ? "1" : "";
+  if(steps[i]==="s4") pintarPrincipal();
+  if(last) calcular();
+  window.scrollTo({top:0, behavior:"instant"});
+}
+$("#bNext").addEventListener("click", ()=>ir(1));
+$("#bBack").addEventListener("click", ()=>ir(-1));
+
+/* ============================================================
+   MOTOR DE DIAGNÓSTICO
+   ============================================================ */
+const cl = v => Math.max(0, Math.min(100, Math.round(v)));
+
+function calcular(){
+  S.nombre   = $("#f_nombre").value.trim();
+  S.otro     = $("#f_otro").value.trim();
+  S.frustra  = $("#f_frustra").value.trim();
+  S.repetidas= +$("#f_repetidas").value;
+  S.persona  = $("#f_pers").value.trim();
+  S.email    = $("#f_mail").value.trim();
+  S.tel      = $("#f_tel").value.trim();
+
+  const P = S.multi.procesos, aplicaRes = S.tieneReservas==="Sí";
+
+  /* --- Atención --- */
+  let at = {"Con un chatbot personalizado":85,"Con respuestas automáticas básicas":50,
+            "Mixto: algo automático y algo manual":45,"Manualmente, una sola persona":20,
+            "Manualmente, varias personas según el momento":15}[S.atencion] ?? 30;
+  if(S.horario==="Las 24 horas") at+=10; else if(S.horario==="Horario extendido") at+=5;
+  if(S.tiempoResp==="En menos de 5 minutos") at+=5;
+  if(S.tiempoResp==="Más de 24 horas") at-=12;
+  at -= S.repetidas*0.25;
+  at = cl(at);
+
+  /* --- Reservas --- */
+  let re = null;
+  if(aplicaRes){
+    re = {"Usamos un sistema o software de reservas":80,
+          "Tenemos un chatbot pero seguimos interviniendo manualmente":55,
+          "Una persona las maneja manualmente":20,
+          "Agenda de papel o planilla":10,"Otra forma":30}[S.gestionReservas] ?? 30;
+    re -= S.multi.manualReservas.length*6;
+    if(S.ausencias==="Es un problema serio") re-=15; else if(S.ausencias==="Seguido") re-=8;
+    re = cl(re);
+  }
+
+  /* --- Procesos --- */
+  let pr = 45;
+  if(S.conectadas==="Sí, la información fluye sola") pr+=30;
+  else if(S.conectadas==="Parcialmente") pr+=12;
+  else if(S.conectadas==="No, cargamos todo por separado") pr-=5;
+  pr -= P.length*7;
+  if(S.horas==="Más de 20 horas") pr-=15; else if(S.horas==="Entre 10 y 20 horas") pr-=8;
+  if(S.multi.herramientas.includes("Papel o cuaderno")) pr-=8;
+  pr = cl(pr);
+
+  /* --- Ventas --- */
+  let ve = {"Sí, de forma sistemática":80,"A veces, cuando nos acordamos":38,"No":10}[S.seguimiento] ?? 30;
+  if(S.conversion==="Sí, lo medimos") ve+=18; else if(S.conversion==="Tenemos una idea aproximada") ve+=7;
+  if(P.includes("Seguimiento de clientes que consultaron y no compraron")) ve-=10;
+  ve = cl(ve);
+
+  const ejes = [
+    {n:"Atención al cliente", v:at},
+    aplicaRes ? {n:"Reservas y turnos", v:re} : null,
+    {n:"Procesos internos", v:pr},
+    {n:"Ventas y seguimiento", v:ve}
+  ].filter(Boolean);
+
+  const idx = Math.round(ejes.reduce((a,b)=>a+b.v,0)/ejes.length);
+  const nivel = idx<30 ? "Operación manual" : idx<55 ? "Automatización inicial" : idx<75 ? "Automatización parcial" : "Automatización avanzada";
+  const texto = idx<30 ? "Casi todo depende de que alguien esté disponible. Es el escenario donde más rápido se nota una mejora."
+              : idx<55 ? "Tienen algunas piezas resueltas, pero el equipo sigue sosteniendo a mano la mayor parte del día a día."
+              : idx<75 ? "Buena base. Lo que queda son huecos puntuales que hoy generan la mayor parte de la fricción."
+              : "Están bien arriba del promedio. El margen está en afinar y conectar lo que ya tienen.";
+
+  $("#rTitulo").textContent = S.nombre ? S.nombre : "Su diagnóstico";
+  $("#rNum").textContent = idx;
+  $("#rNivel").textContent = nivel;
+  $("#rTexto").textContent = texto;
+
+  const color = v => v<35 ? "#e2725b" : v<65 ? "#f0a202" : "#10c7bf";
+  $("#rEjes").innerHTML = ejes.map(e=>
+    '<div class="axis"><div class="top"><span>'+e.n+'</span><em>'+e.v+'/100</em></div>'+
+    '<div class="track"><i style="width:'+e.v+'%;background:'+color(e.v)+'"></i></div></div>').join("");
+
+  /* --- Horas recuperables --- */
+  const rangos = {"Menos de 5 horas":[2,5],"Entre 5 y 10 horas":[5,10],"Entre 10 y 20 horas":[10,20],"Más de 20 horas":[20,30]};
+  let r = rangos[S.horas] || [Math.max(2,P.length*1.5), Math.max(5,P.length*3)];
+  const lo = Math.max(1, Math.round(r[0]*0.4)), hi = Math.max(lo+1, Math.round(r[1]*0.7));
+  $("#rHoras").textContent = lo+" a "+hi+" horas";
+
+  /* --- Módulos --- */
+  const pri = S.rank.prioridades;
+  const boost = eje => { const m={ "Vender más":"ventas","Atender mejor y más rápido":"atencion","Ahorrar tiempo del equipo":"procesos","Ordenar la información":"procesos","Reducir costos":"procesos" };
+    const k = pri.findIndex(p=>m[p]===eje); return k===0?18:k===1?10:k>1?4:0; };
+
+  const M = [];
+  M.push({e:"atencion", s:(100-at)+boost("atencion")+(S.repetidas>50?12:0)+(S.volConsultas==="Más de 100"||S.volConsultas==="Entre 30 y 100"?8:0),
+    tag:"Atención automática", t:"Chatbot entrenado con la información del negocio",
+    p:"Responde horarios, precios, disponibilidad y las consultas de siempre con el tono de ustedes, sin que nadie tenga que estar mirando el teléfono.",
+    w:"Declararon que cerca del "+S.repetidas+"% de las consultas son siempre las mismas."});
+
+  M.push({e:"atencion", s:(S.horario==="Sólo en horario comercial"?70:20)+(S.tiempoResp==="Más de 24 horas"?25:0)+boost("atencion"),
+    tag:"Fuera de horario", t:"Atención que no se apaga cuando cierran",
+    p:"Las consultas que llegan de noche o un domingo dejan de esperar hasta el lunes: se responden y quedan agendadas.",
+    w:"Hoy responden "+(S.horario||"en horario acotado").toLowerCase()+"."});
+
+  if(aplicaRes) M.push({e:"reservas", s:(100-re)+15+boost("procesos"),
+    tag:"Reservas", t:"Gestión de reservas de punta a punta",
+    p:"Toma, confirma, modifica y cancela reservas por WhatsApp o Instagram, maneja la lista de espera y deja todo registrado sin intervención manual.",
+    w:"Hoy: "+(S.gestionReservas||"—").toLowerCase()+"."});
+
+  if(aplicaRes && (S.ausencias==="Seguido"||S.ausencias==="Es un problema serio"))
+    M.push({e:"reservas", s:75+boost("ventas"), tag:"Recordatorios", t:"Recordatorios automáticos para reducir ausencias",
+      p:"Un mensaje en el momento justo, con opción de confirmar o liberar la mesa. Cada ausencia evitada es facturación que ya tenían.",
+      w:"Marcaron que las ausencias son un tema "+(S.ausencias==="Es un problema serio"?"serio":"frecuente")+"."});
+
+  M.push({e:"ventas", s:(100-ve)+boost("ventas")+(S.seguimiento==="No"?18:0),
+    tag:"Ventas", t:"Seguimiento automático de quien consulta y no compra",
+    p:"Cada consulta queda registrada y recibe seguimiento solo: recordatorios, recontacto y aviso al vendedor. Deja de perderse gente por olvido.",
+    w:"Seguimiento actual: "+(S.seguimiento||"—").toLowerCase()+"."});
+
+  M.push({e:"procesos", s:(P.includes("Carga de datos, facturas o pedidos")?85:25)+boost("procesos"),
+    tag:"Administración", t:"Carga automática de datos y documentos",
+    p:"La información de facturas, pedidos y formularios se extrae y se carga sola en donde ustedes la necesiten.",
+    w:"Marcaron la carga de datos como tarea manual."});
+
+  M.push({e:"procesos", s:(S.conectadas==="No, cargamos todo por separado"?85:S.conectadas==="Parcialmente"?55:15)+boost("procesos"),
+    tag:"Integración", t:"Conectar las herramientas que ya usan",
+    p:"WhatsApp, planillas, CRM y sistema de gestión hablando entre sí, para cargar una sola vez y que la información fluya sola.",
+    w:"Hoy las herramientas están: "+(S.conectadas||"—").toLowerCase()+"."});
+
+  M.push({e:"procesos", s:(P.includes("Armado de reportes o informes")?80:20)+(S.conversion==="No"?15:0)+boost("procesos"),
+    tag:"Control", t:"Reportes automáticos por WhatsApp o email",
+    p:"Ventas, consultas y conversiones del día llegando solas, todas las mañanas. Control del negocio sin pedirle informes a nadie.",
+    w:"Hoy los reportes se arman a mano o directamente no se arman."});
+
+  if(S.multi.canales.length>=3) M.push({e:"atencion", s:60+boost("atencion"),
+    tag:"Canales", t:"Todos los canales en una sola bandeja",
+    p:"WhatsApp, Instagram y el resto unificados: se responde desde un solo lugar y ninguna consulta se pierde entre aplicaciones.",
+    w:"Manejan "+S.multi.canales.length+" canales en paralelo."});
+
+  if(P.includes("Alta y onboarding de clientes")) M.push({e:"procesos", s:65+boost("procesos"),
+    tag:"Onboarding", t:"Alta de clientes automatizada",
+    p:"Documentación, datos y primeras respuestas se envían solos apenas entra un cliente nuevo.",
+    w:"Marcaron el alta de clientes como proceso manual."});
+
+  const top = M.sort((a,b)=>b.s-a.s).slice(0,3);
+  $("#rModulos").innerHTML = top.map((m,k)=>
+    '<div class="card"><div class="tag">Prioridad '+(k+1)+' · '+m.tag+'</div><h3>'+m.t+'</h3><p>'+m.p+'</p><div class="why">'+m.w+'</div></div>').join("");
+
+  /* --- Resumen --- */
+  const L = [];
+  L.push("DIAGNÓSTICO · INTELIGENCIA COSTERA");
+  L.push("Negocio: "+(S.nombre||"—")+" ("+(S.rubro||"—")+")");
+  L.push("Índice de automatización: "+idx+"/100 — "+nivel);
+  L.push("Horas recuperables estimadas: "+lo+" a "+hi+" por semana");
+  L.push("");
+  ejes.forEach(e=>L.push("• "+e.n+": "+e.v+"/100"));
+  L.push("");
+  L.push("RESERVAS: "+(aplicaRes ? (S.gestionReservas||"—")+" · volumen: "+(S.volReservas||"—")+" · manual: "+(S.multi.manualReservas.join(", ")||"—")+" · ausencias: "+(S.ausencias||"—") : "No aplica"));
+  L.push("ATENCIÓN: "+(S.atencion||"—")+" · horario: "+(S.horario||"—")+" · consultas/día: "+(S.volConsultas||"—")+" · repetidas: "+S.repetidas+"% · respuesta: "+(S.tiempoResp||"—"));
+  L.push("FRECUENTES: "+(S.multi.frecuentes.join(", ")||"—"));
+  L.push("CANALES: "+(S.multi.canales.join(", ")||"—")+" · principal: "+(S.canalPrincipal||"—"));
+  L.push("HERRAMIENTAS: "+(S.multi.herramientas.join(", ")||"—")+" · conectadas: "+(S.conectadas||"—"));
+  L.push("PROCESOS MANUALES: "+(P.join(", ")||"—")+(S.otro?" · otro: "+S.otro:""));
+  L.push("HORAS SEMANALES: "+(S.horas||"—"));
+  if(S.frustra) L.push("LO QUE MÁS FRUSTRA: "+S.frustra);
+  L.push("VENTAS: seguimiento "+(S.seguimiento||"—")+" · mide conversión: "+(S.conversion||"—"));
+  L.push("PRIORIDADES: "+(pri.join(" > ")||"—"));
+  L.push("SI SE DUPLICAN LAS CONSULTAS: "+(S.escala||"—")+" · plazo: "+(S.plazo||"—"));
+  L.push("");
+  L.push("RECOMENDACIONES:");
+  top.forEach((m,k)=>L.push((k+1)+". "+m.t));
+  L.push("");
+  L.push("CONTACTO: "+(S.persona||"—")+" · "+(S.email||"—")+" · "+(S.tel||"—")+" · horario: "+(S.mejorHorario||"—"));
+
+  const resumen = L.join("\n");
+  $("#rResumen").textContent = resumen;
+
+  $("#bWa").onclick   = ()=> window.open("https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(resumen),"_blank");
+  $("#bMail").onclick = ()=> window.location.href = "mailto:"+EMAIL+"?subject="+encodeURIComponent("Diagnóstico · "+(S.nombre||"nuevo negocio"))+"&body="+encodeURIComponent(resumen);
+  $("#bCopy").onclick = ()=>{ navigator.clipboard.writeText(resumen).then(()=>{ $("#bCopy").textContent="¡Copiado!"; setTimeout(()=>$("#bCopy").textContent="Copiar resumen",1800); }); };
+  $("#bPrint").onclick= ()=> window.print();
+}
+
+render();
+</script>
+</body>
+</html>
